@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MILU Salon v21</title>
+<title>MILU Salon v20</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
@@ -35,7 +35,7 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 <body>
 <div class="box">
 <div class="top">
-<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v21</small></b>
+<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v20</small></b>
 <div>
 <button type="button" id="lb1" onclick="setL(1)">LT</button>
 <button type="button" id="lb0" class="act" onclick="setL(0)">RU</button>
@@ -82,7 +82,7 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 </div>
 <script>
 var API="AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM";
-var DB="https://googleapis.com";
+var DB="https://googleapis.com"+"milu-salon/databases/(default)/documents";
 var L=0,R=[],C=[],S=[],busy=0,n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
 
 function msg(txt,ok){
@@ -131,14 +131,13 @@ function rebuild(){
 
 function sync(){
   if(busy)return;
-  var ts=new Date().getTime();
-  fetch(DB+"/bookings?pageSize=300&key="+API+"&_="+ts).then(function(r){
+  fetch(DB+"/bookings?key="+API).then(function(r){
     return r.json().then(function(d){return {ok:r.ok,st:r.status,data:d};});
   }).then(function(res){
     if(busy)return;
     if(!res.ok){
       document.getElementById("live").className="dot";
-      msg("База ("+res.st+"): "+(res.data.error?res.data.error.message:"ошибка доступа"),0);
+      msg("База ("+res.st+"): "+(res.data.error?res.data.error.message:"нет доступа"),0);
       return;
     }
     document.getElementById("live").className="dot ok";
@@ -163,10 +162,10 @@ function sync(){
     rebuild();
   }).catch(function(e){
     document.getElementById("live").className="dot";
-    msg("Сбой сети: "+e.message,0);
+    msg("Ошибка: "+e.message,0);
   });
 
-  fetch(DB+"/settings/masters?key="+API+"&_="+ts).then(function(r){return r.json()}).then(function(doc){
+  fetch(DB+"/settings/masters?key="+API).then(function(r){return r.json()}).then(function(doc){
     if(doc.fields&&doc.fields.list&&doc.fields.list.arrayValue&&doc.fields.list.arrayValue.values){
       var v=doc.fields.list.arrayValue.values,s=document.getElementById("sm");
       for(var i=0;i!=4;i++)if(v[i]&&v[i].stringValue){document.getElementById("m"+i).value=v[i].stringValue;s.options[i].text=v[i].stringValue;}
@@ -235,13 +234,13 @@ function add(){
   fetch(DB+"/bookings?key="+API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
     return r.json().then(function(d){
       busy=0;
-      if(!r.ok){msg("Ошибка ("+r.status+"): "+(d.error?d.error.message:"нет прав"),0);return;}
+      if(!r.ok){msg("Ошибка: "+(d.error?d.error.message:"нет доступа"),0);return;}
       if(d.name)item.id=d.name.split("/").pop();
       msg("Записано!",1);
       setTimeout(function(){msg("",1);},1500);
       sync();
     });
-  }).catch(function(e){busy=0;msg("Ошибка сети: "+e.message,0);});
+  }).catch(function(e){busy=0;msg("Ошибка: "+e.message,0);});
   document.getElementById("in").value="";document.getElementById("ip").value="";document.getElementById("io").value="";hideSg();
 }
 
@@ -252,14 +251,10 @@ function delItem(idx){
   var id=item.id;
   R.splice(idx,1);
   rebuild();
+  msg("Удалено!",1);
+  setTimeout(function(){msg("",1);},1200);
   if(id&&id.indexOf("tmp_")!=0){
-    fetch(DB+"/bookings/"+id+"?key="+API,{method:"DELETE"}).then(function(r){
-      busy=0;
-      if(!r.ok){msg("Не удалилось ("+r.status+")",0);return;}
-      msg("Удалено!",1);
-      setTimeout(function(){msg("",1);},1200);
-      sync();
-    }).catch(function(e){busy=0;msg("Ошибка удаления: "+e.message,0);});
+    fetch(DB+"/bookings/"+id+"?key="+API,{method:"DELETE"}).then(function(){busy=0;sync();}).catch(function(e){busy=0;msg("Ошибка: "+e.message,0);});
   }else{
     busy=0;
   }
