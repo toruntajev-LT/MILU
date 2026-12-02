@@ -25,8 +25,8 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 .has{border-bottom:3px solid #ef4444}
 .card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:12px}
 .item{border-bottom:1px solid #e2e8f0;padding:8px 0;display:flex;justify-content:space-between;align-items:center}
-.del{background:#fee2e2;color:#dc2626;border:none;padding:5px 9px}
-.reb{background:#dcfce7;color:#166534;border:none;padding:5px 9px}
+.del{background:#fee2e2;color:#dc2626;border:none;padding:6px 10px}
+.reb{background:#dcfce7;color:#166534;border:none;padding:6px 10px}
 .sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:-4px 0 8px 0}
 .sug div{padding:9px;border-bottom:1px solid #dbeafe;cursor:pointer}
 #err{color:#dc2626;font-size:12px;margin-bottom:6px;display:none}
@@ -154,7 +154,7 @@ function sync(){
       }
     }
     rebuild();
-  }).catch(function(e){
+  }).catch(function(){
     document.getElementById("live").className="dot";
   });
 
@@ -218,8 +218,6 @@ function hint(t){
 function add(){
   var nm=document.getElementById("in").value;if(!nm)return;
   var s=document.getElementById("sm").selectedIndex,t=document.getElementById("it").value,p=document.getElementById("ip").value,nt=document.getElementById("io").value;
-  R.push({id:"tmp",y:Y,m:M,d:D,s:s,t:t,n:nm,p:p,o:nt});
-  rebuild();
   var body={fields:{y:{integerValue:String(Y)},m:{integerValue:String(M)},d:{integerValue:String(D)},s:{integerValue:String(s)},t:{stringValue:t},n:{stringValue:nm},p:{stringValue:p},o:{stringValue:nt}}};
   fetch(DB+"/bookings?key="+API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
     return r.json().then(function(d){
@@ -236,10 +234,11 @@ function add(){
 }
 
 function delB(id){
-  if(id=="tmp")return;
-  R=R.filter(function(x){return x.id!=id;});
+  R=R.filter(function(x){return x.id!==id;});
   rebuild();
-  fetch(DB+"/bookings/"+id+"?key="+API,{method:"DELETE"}).then(function(){sync()});
+  if(id&&id!=="tmp"){
+    fetch(DB+"/bookings/"+encodeURIComponent(id)+"?key="+API,{method:"DELETE"}).then(function(){sync();});
+  }
 }
 
 function rebook(idx){var c=C[idx];if(!c)return;document.getElementById("in").value=c.n;document.getElementById("ip").value=c.p;document.getElementById("io").value=c.o;pg(1);}
