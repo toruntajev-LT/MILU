@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MILU Salon v22</title>
+<title>MILU Salon v23</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
@@ -35,7 +35,7 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 <body>
 <div class="box">
 <div class="top">
-<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v22</small></b>
+<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v23</small></b>
 <div>
 <button type="button" id="lb1" onclick="setL(1)">LT</button>
 <button type="button" id="lb0" class="act" onclick="setL(0)">RU</button>
@@ -80,8 +80,6 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 </div>
 </div>
 </div>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
 <script>
 var L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate(),db=null;
 
@@ -181,7 +179,7 @@ function add(){
       msg("Записано!",1);setTimeout(function(){msg("",1);},1500);
     }).catch(function(e){msg("Ошибка: "+e.message,0);});
   }else{
-    obj.id="loc_"+new Date().getTime();R.push(obj);rebuild();
+    msg("Нет подключения к облаку (отключите VPN / AdBlock)",0);
   }
 }
 
@@ -191,8 +189,6 @@ function delItem(idx){
     db.collection("bookings").doc(item.id).delete().then(function(){
       msg("Удалено!",1);setTimeout(function(){msg("",1);},1200);
     }).catch(function(e){msg("Ошибка удаления: "+e.message,0);});
-  }else{
-    R.splice(idx,1);rebuild();
   }
 }
 
@@ -238,29 +234,53 @@ function cl(){
   if(!cnt)b.innerHTML="<div style='color:#94a3b8'>---</div>";
 }
 
-cal();show();
-try{
-  firebase.initializeApp({apiKey:"AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM",projectId:"milu-salon"});
-  db=firebase.firestore();
-  db.collection("bookings").onSnapshot(function(snap){
-    document.getElementById("live").className="dot ok";
-    R=[];
-    snap.forEach(function(doc){
-      var d=doc.data();d.id=doc.id;R.push(d);
+function startFb(){
+  try{
+    firebase.initializeApp({apiKey:"AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM",projectId:"milu-salon"});
+    db=firebase.firestore();
+    db.collection("bookings").onSnapshot(function(snap){
+      document.getElementById("live").className="dot ok";
+      msg("",1);
+      R=[];
+      snap.forEach(function(doc){var d=doc.data();d.id=doc.id;R.push(d);});
+      rebuild();
+    },function(e){
+      document.getElementById("live").className="dot";
+      msg("Ошибка базы: "+e.message,0);
     });
-    rebuild();
-  },function(e){
-    document.getElementById("live").className="dot";
-    msg("База: "+e.message,0);
-  });
-  db.collection("settings").doc("masters").onSnapshot(function(doc){
-    if(doc.exists&&doc.data().list){
-      var v=doc.data().list,s=document.getElementById("sm");
-      for(var i=0;i!=4;i++)if(v[i]){document.getElementById("m"+i).value=v[i];s.options[i].text=v[i];}
-      show();
-    }
-  });
-}catch(e){msg("Сбой запуска: "+e.message,0);}
+    db.collection("settings").doc("masters").onSnapshot(function(doc){
+      if(doc.exists&&doc.data().list){
+        var v=doc.data().list,s=document.getElementById("sm");
+        for(var i=0;i!=4;i++)if(v[i]){document.getElementById("m"+i).value=v[i];s.options[i].text=v[i];}
+        show();
+      }
+    });
+  }catch(e){msg("Ошибка запуска: "+e.message,0);}
+}
+
+function loadJs(u1,u2,cb){
+  var s=document.createElement("script");s.src=u1;s.onload=cb;
+  s.onerror=function(){
+    if(!u2){msg("Браузер или антивирус блокирует загрузку базы Google",0);return;}
+    var s2=document.createElement("script");s2.src=u2;s2.onload=cb;
+    s2.onerror=function(){msg("Браузер или антивирус блокирует загрузку базы Google",0);};
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s);
+}
+
+cal();show();
+loadJs(
+  "https://gstatic.com",
+  "https://unpkg.com",
+  function(){
+    loadJs(
+      "https://gstatic.com",
+      "https://unpkg.com",
+      startFb
+    );
+  }
+);
 </script>
 </body>
 </html>
