@@ -29,6 +29,7 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 .reb{background:#dcfce7;color:#166534;border:none;padding:5px 9px}
 .sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:-4px 0 8px 0}
 .sug div{padding:9px;border-bottom:1px solid #dbeafe;cursor:pointer}
+#err{color:#dc2626;font-size:12px;margin-bottom:6px;display:none}
 </style>
 </head>
 <body>
@@ -41,6 +42,7 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 <button type="button" id="lb2" onclick="setL(2)">EN</button>
 </div>
 </div>
+<div id="err"></div>
 <div class="tabs">
 <button type="button" class="t-act" onclick="pg(1)" id="b1"><span class="L0">Календарь</span><span class="L1" style="display:none">Kalendorius</span><span class="L2" style="display:none">Calendar</span></button>
 <button type="button" onclick="pg(2)" id="b2"><span class="L0">Клиенты</span><span class="L1" style="display:none">Klientai</span><span class="L2" style="display:none">Clients</span></button>
@@ -102,27 +104,61 @@ function pg(x){
   if(x==2)cl();
 }
 
-function sync(){
-  fetch(DB+"/bookings?key="+API).then(function(r){
-    document.getElementById("live").className=r.ok?"dot ok":"dot";
-    return r.json();
-  }).then(function(d){
-    if(!d.documents){R=[];C=[];S=[];cal();show();cl();return;}
-    R=[];C=[];S=[];
-    for(var i=0;i!=d.documents.length;i++){
-      var doc=d.documents[i],f=doc.fields;if(!f)continue;
-      var x={id:doc.name.split("/").pop(),y:parseInt(f.y.integerValue||0),m:parseInt(f.m.integerValue||0),d:parseInt(f.d.integerValue||0),s:parseInt(f.s.integerValue||0),t:f.t.stringValue||"",n:f.n.stringValue||"",p:f.p.stringValue||"",o:f.o.stringValue||""};
-      R.push(x);
-      var mn=document.getElementById("m"+x.s)?document.getElementById("m"+x.s).value:"",ex=0;
-      for(var j=0;j!=C.length;j++)if(C[j].n.toLowerCase()==x.n.toLowerCase()&&C[j].p==x.p){C[j].cnt++;C[j].o=x.o||C[j].o;C[j].dt=x.d+"."+(x.m+1)+"."+x.y;C[j].m=mn;ex=1;}
-      if(!ex)C.push({n:x.n,p:x.p,o:x.o,dt:x.d+"."+(x.m+1)+"."+x.y,m:mn,cnt:1});
-      if(x.o&&S.indexOf(x.o)==-1)S.push(x.o);
+function rebuild(){
+  C=[];S=[];
+  for(var i=0;i!=R.length;i++){
+    var x=R[i];
+    var mn=document.getElementById("m"+x.s)?document.getElementById("m"+x.s).value:"",ex=0;
+    for(var j=0;j!=C.length;j++){
+      if(C[j].n.toLowerCase()==x.n.toLowerCase()&&C[j].p==x.p){
+        C[j].cnt++;C[j].o=x.o||C[j].o;C[j].dt=x.d+"."+(x.m+1)+"."+x.y;C[j].m=mn;ex=1;
+      }
     }
-    R.sort(function(a,b){return a.t>b.t?1:-1});
-    cal();show();cl();
-  }).catch(function(){document.getElementById("live").className="dot";});
+    if(!ex)C.push({n:x.n,p:x.p,o:x.o,dt:x.d+"."+(x.m+1)+"."+x.y,m:mn,cnt:1});
+    if(x.o&&S.indexOf(x.o)==-1)S.push(x.o);
+  }
+  R.sort(function(a,b){return a.t>b.t?1:-1});
+  cal();show();cl();
+}
 
-  fetch(DB+"/settings/masters?key="+API).then(function(r){return r.json()}).then(function(doc){
+function sync(){
+  var ts=new Date().getTime();
+  fetch(DB+"/bookings?pageSize=300&key="+API+"&_="+ts).then(function(r){
+    return r.json().then(function(d){return {ok:r.ok,data:d};});
+  }).then(function(res){
+    var er=document.getElementById("err");
+    if(!res.ok){
+      document.getElementById("live").className="dot";
+      er.style.display="block";
+      er.innerText="Ошибка базы: "+(res.data.error?res.data.error.message:"нет доступа");
+      return;
+    }
+    er.style.display="none";
+    document.getElementById("live").className="dot ok";
+    var d=res.data;
+    R=[];
+    if(d.documents){
+      for(var i=0;i!=d.documents.length;i++){
+        var doc=d.documents[i],f=doc.fields;if(!f)continue;
+        R.push({
+          id:doc.name.split("/").pop(),
+          y:parseInt((f.y&&f.y.integerValue)||0),
+          m:parseInt((f.m&&f.m.integerValue)||0),
+          d:parseInt((f.d&&f.d.integerValue)||0),
+          s:parseInt((f.s&&f.s.integerValue)||0),
+          t:(f.t&&f.t.stringValue)||"",
+          n:(f.n&&f.n.stringValue)||"",
+          p:(f.p&&f.p.stringValue)||"",
+          o:(f.o&&f.o.stringValue)||""
+        });
+      }
+    }
+    rebuild();
+  }).catch(function(e){
+    document.getElementById("live").className="dot";
+  });
+
+  fetch(DB+"/settings/masters?key="+API+"&_="+ts).then(function(r){return r.json()}).then(function(doc){
     if(doc.fields&&doc.fields.list&&doc.fields.list.arrayValue&&doc.fields.list.arrayValue.values){
       var v=doc.fields.list.arrayValue.values,s=document.getElementById("sm");
       for(var i=0;i!=4;i++)if(v[i]&&v[i].stringValue){document.getElementById("m"+i).value=v[i].stringValue;s.options[i].text=v[i].stringValue;}
@@ -182,12 +218,29 @@ function hint(t){
 function add(){
   var nm=document.getElementById("in").value;if(!nm)return;
   var s=document.getElementById("sm").selectedIndex,t=document.getElementById("it").value,p=document.getElementById("ip").value,nt=document.getElementById("io").value;
-  var body={fields:{y:{integerValue:Y},m:{integerValue:M},d:{integerValue:D},s:{integerValue:s},t:{stringValue:t},n:{stringValue:nm},p:{stringValue:p},o:{stringValue:nt}}};
-  fetch(DB+"/bookings?key="+API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(){sync()});
+  R.push({id:"tmp",y:Y,m:M,d:D,s:s,t:t,n:nm,p:p,o:nt});
+  rebuild();
+  var body={fields:{y:{integerValue:String(Y)},m:{integerValue:String(M)},d:{integerValue:String(D)},s:{integerValue:String(s)},t:{stringValue:t},n:{stringValue:nm},p:{stringValue:p},o:{stringValue:nt}}};
+  fetch(DB+"/bookings?key="+API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
+    return r.json().then(function(d){
+      if(!r.ok){
+        var er=document.getElementById("err");
+        er.style.display="block";
+        er.innerText="Ошибка сохранения: "+(d.error?d.error.message:"нет прав");
+      }else{
+        sync();
+      }
+    });
+  });
   document.getElementById("in").value="";document.getElementById("ip").value="";document.getElementById("io").value="";hideSg();
 }
 
-function delB(id){fetch(DB+"/bookings/"+id+"?key="+API,{method:"DELETE"}).then(function(){sync()});}
+function delB(id){
+  if(id=="tmp")return;
+  R=R.filter(function(x){return x.id!=id;});
+  rebuild();
+  fetch(DB+"/bookings/"+id+"?key="+API,{method:"DELETE"}).then(function(){sync()});
+}
 
 function rebook(idx){var c=C[idx];if(!c)return;document.getElementById("in").value=c.n;document.getElementById("ip").value=c.p;document.getElementById("io").value=c.o;pg(1);}
 
