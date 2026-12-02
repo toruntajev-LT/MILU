@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MILU Salon v23</title>
+<title>MILU Salon v24</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
@@ -35,7 +35,7 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 <body>
 <div class="box">
 <div class="top">
-<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v23</small></b>
+<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v24</small></b>
 <div>
 <button type="button" id="lb1" onclick="setL(1)">LT</button>
 <button type="button" id="lb0" class="act" onclick="setL(0)">RU</button>
@@ -81,7 +81,13 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 </div>
 </div>
 <script>
-var L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate(),db=null;
+var API="AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM";
+var DB="https://googleapis.com";
+var L=0,R=[],C=[],S=[],busy=0,n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
+
+try{var sv=localStorage.getItem("milu_r");if(sv)R=JSON.parse(sv);}catch(e){}
+
+function saveLoc(){try{localStorage.setItem("milu_r",JSON.stringify(R));}catch(e){}}
 
 function msg(txt,ok){
   var el=document.getElementById("err");
@@ -90,6 +96,17 @@ function msg(txt,ok){
   el.style.background=ok?"#dcfce7":"#fee2e2";
   el.style.color=ok?"#166534":"#dc2626";
   el.innerText=txt;
+}
+
+function req(method,url,body,cb){
+  var x=new XMLHttpRequest();
+  x.open(method,url,true);
+  if(body)x.setRequestHeader("Content-Type","application/json");
+  x.onreadystatechange=function(){
+    if(x.readyState==4)cb(x.status,x.responseText);
+  };
+  x.onerror=function(){cb(0,"");};
+  x.send(body?JSON.stringify(body):null);
 }
 
 function setL(x){
@@ -124,7 +141,45 @@ function rebuild(){
     if(x.o&&S.indexOf(x.o)==-1)S.push(x.o);
   }
   R.sort(function(a,b){return a.t>b.t?1:-1});
-  cal();show();cl();
+  saveLoc();cal();show();cl();
+}
+
+function sync(){
+  if(busy)return;
+  req("GET",DB+"/bookings?pageSize=300&key="+API,null,function(st,txt){
+    if(busy)return;
+    if(st>=200&&st<300){
+      document.getElementById("live").className="dot ok";
+      var d=JSON.parse(txt);
+      R=[];
+      if(d.documents){
+        for(var i=0;i!=d.documents.length;i++){
+          var doc=d.documents[i],f=doc.fields;if(!f)continue;
+          R.push({
+            id:doc.name.split("/").pop(),
+            y:parseInt((f.y&&f.y.integerValue)||0),
+            m:parseInt((f.m&&f.m.integerValue)||0),
+            d:parseInt((f.d&&f.d.integerValue)||0),
+            s:parseInt((f.s&&f.s.integerValue)||0),
+            t:(f.t&&f.t.stringValue)||"",
+            n:(f.n&&f.n.stringValue)||"",
+            p:(f.p&&f.p.stringValue)||"",
+            o:(f.o&&f.o.stringValue)||""
+          });
+        }
+      }
+      rebuild();
+    }else{
+      document.getElementById("live").className="dot";
+    }
+  });
+}
+
+function um(){
+  var s=document.getElementById("sm"),v=[];
+  for(var i=0;i!=4;i++){var val=document.getElementById("m"+i).value;s.options[i].text=val;v.push({stringValue:val});}
+  req("PATCH",DB+"/settings/masters?key="+API,{fields:{list:{arrayValue:{values:v}}}},function(){sync();});
+  pg(1);show();
 }
 
 function cm(v){M+=v;if(0>M){M=11;Y--}if(M>11){M=0;Y++}D=1;cal();show();}
@@ -171,32 +226,30 @@ function hint(t){
 function add(){
   var nm=document.getElementById("in").value;
   if(!nm){msg("Введите имя клиента!",0);return;}
+  busy=1;
   var s=document.getElementById("sm").selectedIndex,t=document.getElementById("it").value,p=document.getElementById("ip").value,nt=document.getElementById("io").value;
-  var obj={y:Y,m:M,d:D,s:s,t:t,n:nm,p:p,o:nt};
+  var item={id:"loc_"+new Date().getTime(),y:Y,m:M,d:D,s:s,t:t,n:nm,p:p,o:nt};
+  R.push(item);rebuild();
+  var body={fields:{y:{integerValue:String(Y)},m:{integerValue:String(M)},d:{integerValue:String(D)},s:{integerValue:String(s)},t:{stringValue:t},n:{stringValue:nm},p:{stringValue:p},o:{stringValue:nt}}};
+  req("POST",DB+"/bookings?key="+API,body,function(st,txt){
+    busy=0;
+    if(st>=200&&st<300){
+      var d=JSON.parse(txt);if(d.name)item.id=d.name.split("/").pop();
+      saveLoc();msg("Записано!",1);setTimeout(function(){msg("",1);},1200);sync();
+    }else{
+      msg("Сохранено локально (нет доступа к Google)",0);setTimeout(function(){msg("",1);},2500);
+    }
+  });
   document.getElementById("in").value="";document.getElementById("ip").value="";document.getElementById("io").value="";hideSg();
-  if(db){
-    db.collection("bookings").add(obj).then(function(){
-      msg("Записано!",1);setTimeout(function(){msg("",1);},1500);
-    }).catch(function(e){msg("Ошибка: "+e.message,0);});
-  }else{
-    msg("Нет подключения к облаку (отключите VPN / AdBlock)",0);
-  }
 }
 
 function delItem(idx){
   var item=R[idx];if(!item)return;
-  if(db&&item.id){
-    db.collection("bookings").doc(item.id).delete().then(function(){
-      msg("Удалено!",1);setTimeout(function(){msg("",1);},1200);
-    }).catch(function(e){msg("Ошибка удаления: "+e.message,0);});
-  }
-}
-
-function um(){
-  var s=document.getElementById("sm"),v=[];
-  for(var i=0;i!=4;i++){var val=document.getElementById("m"+i).value;s.options[i].text=val;v.push(val);}
-  if(db)db.collection("settings").doc("masters").set({list:v});
-  pg(1);show();
+  busy=1;var id=item.id;R.splice(idx,1);rebuild();
+  msg("Удалено!",1);setTimeout(function(){msg("",1);},1000);
+  if(id&&id.indexOf("loc_")!=0){
+    req("DELETE",DB+"/bookings/"+id+"?key="+API,null,function(){busy=0;sync();});
+  }else{busy=0;}
 }
 
 function rebook(idx){
@@ -234,53 +287,7 @@ function cl(){
   if(!cnt)b.innerHTML="<div style='color:#94a3b8'>---</div>";
 }
 
-function startFb(){
-  try{
-    firebase.initializeApp({apiKey:"AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM",projectId:"milu-salon"});
-    db=firebase.firestore();
-    db.collection("bookings").onSnapshot(function(snap){
-      document.getElementById("live").className="dot ok";
-      msg("",1);
-      R=[];
-      snap.forEach(function(doc){var d=doc.data();d.id=doc.id;R.push(d);});
-      rebuild();
-    },function(e){
-      document.getElementById("live").className="dot";
-      msg("Ошибка базы: "+e.message,0);
-    });
-    db.collection("settings").doc("masters").onSnapshot(function(doc){
-      if(doc.exists&&doc.data().list){
-        var v=doc.data().list,s=document.getElementById("sm");
-        for(var i=0;i!=4;i++)if(v[i]){document.getElementById("m"+i).value=v[i];s.options[i].text=v[i];}
-        show();
-      }
-    });
-  }catch(e){msg("Ошибка запуска: "+e.message,0);}
-}
-
-function loadJs(u1,u2,cb){
-  var s=document.createElement("script");s.src=u1;s.onload=cb;
-  s.onerror=function(){
-    if(!u2){msg("Браузер или антивирус блокирует загрузку базы Google",0);return;}
-    var s2=document.createElement("script");s2.src=u2;s2.onload=cb;
-    s2.onerror=function(){msg("Браузер или антивирус блокирует загрузку базы Google",0);};
-    document.head.appendChild(s2);
-  };
-  document.head.appendChild(s);
-}
-
-cal();show();
-loadJs(
-  "https://gstatic.com",
-  "https://unpkg.com",
-  function(){
-    loadJs(
-      "https://gstatic.com",
-      "https://unpkg.com",
-      startFb
-    );
-  }
-);
+rebuild();sync();setInterval(sync,5000);
 </script>
 </body>
 </html>
