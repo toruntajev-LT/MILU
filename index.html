@@ -29,10 +29,8 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 .reb{background:#16a34a;color:#fff;border:none;padding:8px 14px;font-size:15px;border-radius:6px;min-width:42px}
 .sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:-4px 0 8px 0}
 .sug div{padding:9px;border-bottom:1px solid #dbeafe;cursor:pointer}
-#err{font-size:13px;font-weight:bold;margin-bottom:8px;padding:8px;border-radius:6px;display:none;word-break:break-word}
+#err{font-size:13px;font-weight:bold;margin-bottom:8px;padding:8px;border-radius:6px;display:none}
 </style>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
 </head>
 <body>
 <div class="box">
@@ -82,13 +80,10 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 </div>
 </div>
 </div>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
 <script>
-firebase.initializeApp({
-  apiKey: "AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM",
-  projectId: "milu-salon"
-});
-var db = firebase.firestore();
-var L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
+var L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate(),db=null;
 
 function msg(txt,ok){
   var el=document.getElementById("err");
@@ -132,44 +127,6 @@ function rebuild(){
   }
   R.sort(function(a,b){return a.t>b.t?1:-1});
   cal();show();cl();
-}
-
-db.collection("bookings").onSnapshot(function(snap){
-  document.getElementById("live").className="dot ok";
-  R=[];
-  snap.forEach(function(doc){
-    var f=doc.data();
-    R.push({
-      id:doc.id,
-      y:parseInt(f.y||0),
-      m:parseInt(f.m||0),
-      d:parseInt(f.d||0),
-      s:parseInt(f.s||0),
-      t:f.t||"",
-      n:f.n||"",
-      p:f.p||"",
-      o:f.o||""
-    });
-  });
-  rebuild();
-},function(e){
-  document.getElementById("live").className="dot";
-  msg("Ошибка базы: "+e.message,0);
-});
-
-db.collection("settings").doc("masters").onSnapshot(function(doc){
-  if(doc.exists&&doc.data().list){
-    var v=doc.data().list,s=document.getElementById("sm");
-    for(var i=0;i!=4;i++)if(v[i]){document.getElementById("m"+i).value=v[i];s.options[i].text=v[i];}
-    show();
-  }
-});
-
-function um(){
-  var s=document.getElementById("sm"),v=[];
-  for(var i=0;i!=4;i++){var val=document.getElementById("m"+i).value;s.options[i].text=val;v.push(val);}
-  db.collection("settings").doc("masters").set({list:v}).catch(function(e){msg("Ошибка: "+e.message,0);});
-  pg(1);show();
 }
 
 function cm(v){M+=v;if(0>M){M=11;Y--}if(M>11){M=0;Y++}D=1;cal();show();}
@@ -217,28 +174,38 @@ function add(){
   var nm=document.getElementById("in").value;
   if(!nm){msg("Введите имя клиента!",0);return;}
   var s=document.getElementById("sm").selectedIndex,t=document.getElementById("it").value,p=document.getElementById("ip").value,nt=document.getElementById("io").value;
-  db.collection("bookings").add({y:Y,m:M,d:D,s:s,t:t,n:nm,p:p,o:nt}).then(function(){
-    msg("Записано!",1);
-    setTimeout(function(){msg("",1);},1200);
-  }).catch(function(e){msg("Ошибка: "+e.message,0);});
+  var obj={y:Y,m:M,d:D,s:s,t:t,n:nm,p:p,o:nt};
   document.getElementById("in").value="";document.getElementById("ip").value="";document.getElementById("io").value="";hideSg();
+  if(db){
+    db.collection("bookings").add(obj).then(function(){
+      msg("Записано!",1);setTimeout(function(){msg("",1);},1500);
+    }).catch(function(e){msg("Ошибка: "+e.message,0);});
+  }else{
+    obj.id="loc_"+new Date().getTime();R.push(obj);rebuild();
+  }
 }
 
-function delItem(id){
-  if(!id)return;
-  db.collection("bookings").doc(id).delete().then(function(){
-    msg("Удалено!",1);
-    setTimeout(function(){msg("",1);},1200);
-  }).catch(function(e){msg("Ошибка: "+e.message,0);});
+function delItem(idx){
+  var item=R[idx];if(!item)return;
+  if(db&&item.id){
+    db.collection("bookings").doc(item.id).delete().then(function(){
+      msg("Удалено!",1);setTimeout(function(){msg("",1);},1200);
+    }).catch(function(e){msg("Ошибка удаления: "+e.message,0);});
+  }else{
+    R.splice(idx,1);rebuild();
+  }
+}
+
+function um(){
+  var s=document.getElementById("sm"),v=[];
+  for(var i=0;i!=4;i++){var val=document.getElementById("m"+i).value;s.options[i].text=val;v.push(val);}
+  if(db)db.collection("settings").doc("masters").set({list:v});
+  pg(1);show();
 }
 
 function rebook(idx){
-  var c=C[idx];
-  if(!c)return;
-  document.getElementById("in").value=c.n;
-  document.getElementById("ip").value=c.p;
-  document.getElementById("io").value=c.o;
-  pg(1);
+  var c=C[idx];if(!c)return;
+  document.getElementById("in").value=c.n;document.getElementById("ip").value=c.p;document.getElementById("io").value=c.o;pg(1);
 }
 
 function show(){
@@ -251,7 +218,7 @@ function show(){
     var txt=document.createElement("div");
     txt.innerHTML="<b>"+R[i].t+"</b> - <b>"+R[i].n+"</b> "+(R[i].p?"("+R[i].p+")":"")+"<br><small>"+R[i].o+"</small>";
     var btn=document.createElement("button");btn.type="button";btn.className="del";btn.innerText="X";
-    btn.onclick=(function(id){return function(){delItem(id);};})(R[i].id);
+    btn.onclick=(function(k){return function(){delItem(k);};})(i);
     row.appendChild(txt);row.appendChild(btn);b.appendChild(row);
   }
   if(!cnt)b.innerHTML="<div style='color:#94a3b8'>---</div>";
@@ -272,6 +239,28 @@ function cl(){
 }
 
 cal();show();
+try{
+  firebase.initializeApp({apiKey:"AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM",projectId:"milu-salon"});
+  db=firebase.firestore();
+  db.collection("bookings").onSnapshot(function(snap){
+    document.getElementById("live").className="dot ok";
+    R=[];
+    snap.forEach(function(doc){
+      var d=doc.data();d.id=doc.id;R.push(d);
+    });
+    rebuild();
+  },function(e){
+    document.getElementById("live").className="dot";
+    msg("База: "+e.message,0);
+  });
+  db.collection("settings").doc("masters").onSnapshot(function(doc){
+    if(doc.exists&&doc.data().list){
+      var v=doc.data().list,s=document.getElementById("sm");
+      for(var i=0;i!=4;i++)if(v[i]){document.getElementById("m"+i).value=v[i];s.options[i].text=v[i];}
+      show();
+    }
+  });
+}catch(e){msg("Сбой запуска: "+e.message,0);}
 </script>
 </body>
 </html>
