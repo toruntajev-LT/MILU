@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html>
-<head><meta charset="UTF-8"><title>Salon</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MILU Salon</title>
 <style>
 body{font-family:Arial;background:#f1f5f9;padding:15px}
 .box{max-width:480px;margin:auto;background:#fff;padding:15px;border-radius:10px}
@@ -19,8 +19,12 @@ td{border:1px solid #ccc;padding:8px;cursor:pointer;font-weight:bold}
 .sug div:hover{background:#dbeafe}
 .lbl{font-size:12px;font-weight:bold;color:#475569;display:block;margin-top:6px}
 </style>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
 </head>
 <body>
+
 <div class="box">
 <div style="display:flex;justify-content:space-between;align-items:center">
 <b>
@@ -32,10 +36,20 @@ td{border:1px solid #ccc;padding:8px;cursor:pointer;font-weight:bold}
     <button type="button" id="lb1" onclick="setL(1)">LT</button>
     <button type="button" id="lb0" class="l-act" onclick="setL(0)">RU</button>
     <button type="button" id="lb2" onclick="setL(2)">EN</button>
+    <button type="button" id="authBtn" onclick="togAuth()">🔒</button>
 </div>
 </div>
 
-<div class="tabs">
+<!-- ОКНО ВХОДА ДЛЯ МАСТЕРА -->
+<div id="loginBox" style="display:none;background:#f8fafc;padding:12px;border-radius:8px;margin-top:10px;border:1px solid #cbd5e1">
+    <input type="email" id="uMail" placeholder="Email">
+    <input type="password" id="uPass" placeholder="Password">
+    <button type="button" class="blue" onclick="doLogin()">OK</button>
+    <div id="lErr" style="color:red;font-size:13px;margin-top:6px;display:none">Error</div>
+</div>
+
+<!-- ВКЛАДКИ (КЛИЕНТЫ И МАСТЕРА ВИДНЫ ТОЛЬКО ПОСЛЕ ВХОДА) -->
+<div class="tabs" id="mTabs" style="display:none">
 <button type="button" onclick="pg(1)" id="b1">
     <span class="L0">Календарь</span><span class="L1" style="display:none">Kalendorius</span><span class="L2" style="display:none">Calendar</span>
 </button>
@@ -47,6 +61,7 @@ td{border:1px solid #ccc;padding:8px;cursor:pointer;font-weight:bold}
 </button>
 </div>
 
+<!-- ВКЛАДКА 1: КАЛЕНДАРЬ И ЗАПИСЬ -->
 <div id="p1">
 <span class="lbl">
     <span class="L0">Мастер:</span><span class="L1" style="display:none">Meistras:</span><span class="L2" style="display:none">Specialist:</span>
@@ -91,6 +106,7 @@ td{border:1px solid #ccc;padding:8px;cursor:pointer;font-weight:bold}
 </button>
 </div>
 
+<!-- ВКЛАДКА 2: БАЗА КЛИЕНТОВ (ТОЛЬКО МАСТЕРА) -->
 <div id="p2" style="display:none">
 <span class="lbl">
     <span class="L0">Поиск клиента (имя или телефон):</span><span class="L1" style="display:none">Kliento paieška (vardas arba telefonas):</span><span class="L2" style="display:none">Search client (name or phone):</span>
@@ -99,6 +115,7 @@ td{border:1px solid #ccc;padding:8px;cursor:pointer;font-weight:bold}
 <div id="cb"></div>
 </div>
 
+<!-- ВКЛАДКА 3: РЕДАКЦИЯ МАСТЕРОВ (ТОЛЬКО МАСТЕРА) -->
 <div id="p3" style="display:none">
 <span class="lbl">
     <span class="L0">Редактировать имена мастеров:</span><span class="L1" style="display:none">Redaguoti meistrų vardus:</span><span class="L2" style="display:none">Edit specialist names:</span>
@@ -111,7 +128,79 @@ td{border:1px solid #ccc;padding:8px;cursor:pointer;font-weight:bold}
 </div>
 
 <script>
+var firebaseConfig = {
+  apiKey: "AIzaSyDfM6LDwZNnayJn3xlxjeqDX3uQtR2wPyw",
+  authDomain: "milu-a6d2f.firebaseapp.com",
+  projectId: "milu-a6d2f",
+  storageBucket: "milu-a6d2f.firebasestorage.app",
+  messagingSenderId: "479137391081",
+  appId: "1:479137391081:web:721074f899ed78d3b8ab78"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+var auth = firebase.auth();
+
+var isMaster = false;
 var L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
+
+auth.onAuthStateChanged(function(user){
+    isMaster = !!user;
+    document.getElementById("mTabs").style.display = isMaster ? "flex" : "none";
+    document.getElementById("authBtn").innerText = isMaster ? "🔓" : "🔒";
+    if(isMaster) document.getElementById("loginBox").style.display = "none";
+    else pg(1);
+    show();
+});
+
+function togAuth(){
+    if(isMaster){ auth.signOut(); return; }
+    var lb = document.getElementById("loginBox");
+    lb.style.display = (lb.style.display=="none") ? "block" : "none";
+}
+
+function doLogin(){
+    var e = document.getElementById("uMail").value;
+    var p = document.getElementById("uPass").value;
+    auth.signInWithEmailAndPassword(e, p).catch(function(){
+        document.getElementById("lErr").style.display = "block";
+    });
+}
+
+// Синхронизация записей в реальном времени
+db.collection("bookings").onSnapshot(function(snap){
+    R = []; C = []; S = [];
+    snap.forEach(function(doc){
+        var x = doc.data();
+        x.id = doc.id;
+        R.push(x);
+        var mn = document.getElementById("m"+x.s) ? document.getElementById("m"+x.s).value : "";
+        var ex = 0;
+        for(var i=0;i<C.length;i++){
+            if(C[i].n.toLowerCase()==x.n.toLowerCase() && C[i].p==x.p){
+                C[i].o=x.o; C[i].dt=x.d+"."+(x.m+1)+"."+x.y; C[i].m=mn; ex=1;
+            }
+        }
+        if(!ex) C.push({n:x.n, p:x.p, o:x.o, dt:x.d+"."+(x.m+1)+"."+x.y, m:mn});
+        if(x.o && S.indexOf(x.o)==-1) S.push(x.o);
+    });
+    R.sort(function(a,b){ return a.t > b.t ? 1 : -1; });
+    cal(); show(); if(isMaster) cl();
+});
+
+// Синхронизация имен мастеров
+db.collection("settings").doc("masters").onSnapshot(function(doc){
+    if(doc.exists && doc.data().list){
+        var arr = doc.data().list;
+        var s = document.getElementById("sm");
+        for(var i=0;i<4;i++){
+            if(arr[i]){
+                document.getElementById("m"+i).value = arr[i];
+                s.options[i].text = arr[i];
+            }
+        }
+        show();
+    }
+});
 
 function setL(idx){
 L=idx;
@@ -123,7 +212,15 @@ for(var k=0;k<3;k++){
 }
 
 function pg(x){for(var i=1;i<=3;i++)document.getElementById("p"+i).style.display=(i==x)?"block":"none";if(x==2)cl();}
-function um(){var s=document.getElementById("sm");for(var i=0;i<4;i++)s.options[i].text=document.getElementById("m"+i).value;pg(1);show();}
+
+function um(){
+    if(!isMaster) return;
+    var arr = [];
+    for(var i=0;i<4;i++) arr.push(document.getElementById("m"+i).value);
+    db.collection("settings").doc("masters").set({list: arr});
+    pg(1);
+}
+
 function cm(v){M+=v;if(M<0){M=11;Y--}if(M>11){M=0;Y++}D=1;cal();show();}
 function pk(d){D=d;cal();show();}
 
@@ -132,55 +229,3 @@ var m=document.getElementById("sm").selectedIndex;document.getElementById("ch").
 var g=document.getElementById("cg");g.innerHTML="";var f=new Date(Y,M,1).getDay(),o=f==0?6:f-1,ds=new Date(Y,M+1,0).getDate(),r=g.insertRow(),c=o;
 for(var e=0;e<o;e++)r.insertCell();
 for(var d=1;d<=ds;d++){if(c==7){r=g.insertRow();c=0}var td=r.insertCell();td.innerText=d;td.onclick=(function(x){return function(){pk(x)}})(d);
-if(d==D)td.className="sel";for(var b=0;b<R.length;b++)if(R[b].y==Y&&R[b].m==M&&R[b].d==d&&R[b].s==m)td.className+=" dot";c++;}
-}
-
-function hideSg(){for(var k=1;k<=3;k++)document.getElementById("sg"+k).style.display="none";}
-
-function hint(t){
-hideSg();var box=document.getElementById("sg"+t);box.innerHTML="";var fnd=0;
-if(t==1||t==2){
-var q=document.getElementById(t==1?"in":"ip").value.toLowerCase();if(!q)return;
-for(var i=C.length-1;i>=0;i--){
-if((t==1&&C[i].n.toLowerCase().indexOf(q)!=-1)||(t==2&&C[i].p.toLowerCase().indexOf(q)!=-1)){
-var dv=document.createElement("div");dv.innerHTML="<b>"+C[i].n+"</b> ("+C[i].p+") - <small>"+C[i].o+"</small>";
-dv.onclick=(function(x){return function(){document.getElementById("in").value=x.n;document.getElementById("ip").value=x.p;document.getElementById("io").value=x.o;hideSg();}})(C[i]);
-box.appendChild(dv);fnd++;if(fnd>=5)break;
-}}}else{
-var q3=document.getElementById("io").value.toLowerCase();if(!q3)return;
-for(var j=S.length-1;j>=0;j--){
-if(S[j].toLowerCase().indexOf(q3)!=-1){
-var dv3=document.createElement("div");dv3.innerText=S[j];
-dv3.onclick=(function(val){return function(){document.getElementById("io").value=val;hideSg();}})(S[j]);
-box.appendChild(dv3);fnd++;if(fnd>=5)break;
-}}}
-box.style.display=fnd?"block":"none";
-}
-
-function add(){
-var nm=document.getElementById("in").value;if(!nm)return;var s=document.getElementById("sm").selectedIndex,mn=document.getElementById("m"+s).value;
-var t=document.getElementById("it").value,p=document.getElementById("ip").value,nt=document.getElementById("io").value;
-R.push({y:Y,m:M,d:D,t:t,s:s,n:nm,p:p,o:nt});
-var ex=0;for(var i=0;i<C.length;i++)if(C[i].n.toLowerCase()==nm.toLowerCase()&&C[i].p==p){C[i].o=nt;C[i].dt=D+"."+(M+1)+"."+Y;C[i].m=mn;ex=1;}
-if(!ex)C.push({n:nm,p:p,o:nt,dt:D+"."+(M+1)+"."+Y,m:mn});
-if(nt&&S.indexOf(nt)==-1)S.push(nt);
-document.getElementById("in").value="";document.getElementById("ip").value="";document.getElementById("io").value="";hideSg();cal();show();
-}
-
-function show(){
-var s=document.getElementById("sm").selectedIndex;document.getElementById("dh").innerText=D+"."+(M+1)+"."+Y+" - "+document.getElementById("m"+s).value;
-var b=document.getElementById("rc");b.innerHTML="";
-for(var i=0;i<R.length;i++)if(R[i].y==Y&&R[i].m==M&&R[i].d==D&&R[i].s==s)
-b.innerHTML+="<div style='border-bottom:1px solid #eee;padding:4px'><b>"+R[i].t+"</b> "+R[i].n+" ("+R[i].p+") "+R[i].o+" <button type='button' onclick='R.splice("+i+",1);cal();show()'>X</button></div>";
-}
-
-function cl(){
-var q=document.getElementById("sq").value.toLowerCase(),b=document.getElementById("cb");b.innerHTML="";
-for(var i=0;i<C.length;i++)if(C[i].n.toLowerCase().indexOf(q)!=-1||C[i].p.indexOf(q)!=-1)
-b.innerHTML+="<div style='border-bottom:1px solid #eee;padding:4px'><b>"+C[i].n+"</b> ("+C[i].p+") "+C[i].dt+" ["+C[i].m+"] "+C[i].o+"</div>";
-}
-
-cal();show();
-</script>
-</body>
-</html>
