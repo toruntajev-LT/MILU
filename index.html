@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MILU Salon v24</title>
+<title>MILU Salon v25</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
@@ -29,13 +29,13 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 .reb{background:#16a34a;color:#fff;border:none;padding:8px 14px;font-size:15px;border-radius:6px;min-width:42px}
 .sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:-4px 0 8px 0}
 .sug div{padding:9px;border-bottom:1px solid #dbeafe;cursor:pointer}
-#err{font-size:13px;font-weight:bold;margin-bottom:8px;padding:8px;border-radius:6px;display:none}
+#err{font-size:12px;font-weight:bold;margin-bottom:8px;padding:8px;border-radius:6px;display:none;word-break:break-word}
 </style>
 </head>
 <body>
 <div class="box">
 <div class="top">
-<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v24</small></b>
+<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v25</small></b>
 <div>
 <button type="button" id="lb1" onclick="setL(1)">LT</button>
 <button type="button" id="lb0" class="act" onclick="setL(0)">RU</button>
@@ -86,7 +86,6 @@ var DB="https://googleapis.com";
 var L=0,R=[],C=[],S=[],busy=0,n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
 
 try{var sv=localStorage.getItem("milu_r");if(sv)R=JSON.parse(sv);}catch(e){}
-
 function saveLoc(){try{localStorage.setItem("milu_r",JSON.stringify(R));}catch(e){}}
 
 function msg(txt,ok){
@@ -102,9 +101,7 @@ function req(method,url,body,cb){
   var x=new XMLHttpRequest();
   x.open(method,url,true);
   if(body)x.setRequestHeader("Content-Type","application/json");
-  x.onreadystatechange=function(){
-    if(x.readyState==4)cb(x.status,x.responseText);
-  };
+  x.onreadystatechange=function(){if(x.readyState==4)cb(x.status,x.responseText);};
   x.onerror=function(){cb(0,"");};
   x.send(body?JSON.stringify(body):null);
 }
@@ -150,6 +147,7 @@ function sync(){
     if(busy)return;
     if(st>=200&&st<300){
       document.getElementById("live").className="dot ok";
+      msg("",1);
       var d=JSON.parse(txt);
       R=[];
       if(d.documents){
@@ -171,6 +169,9 @@ function sync(){
       rebuild();
     }else{
       document.getElementById("live").className="dot";
+      var reason="Нет ответа от сети (код 0)";
+      if(st>0){try{var j=JSON.parse(txt);reason="Код "+st+": "+(j.error?j.error.message:txt.slice(0,120));}catch(e){reason="Код "+st;}}
+      msg(reason,0);
     }
   });
 }
@@ -237,7 +238,9 @@ function add(){
       var d=JSON.parse(txt);if(d.name)item.id=d.name.split("/").pop();
       saveLoc();msg("Записано!",1);setTimeout(function(){msg("",1);},1200);sync();
     }else{
-      msg("Сохранено локально (нет доступа к Google)",0);setTimeout(function(){msg("",1);},2500);
+      var reason="Код "+st;
+      if(st>0){try{var j=JSON.parse(txt);reason="Код "+st+": "+(j.error?j.error.message:"");}catch(e){}}
+      msg("Ошибка записи ("+reason+")",0);
     }
   });
   document.getElementById("in").value="";document.getElementById("ip").value="";document.getElementById("io").value="";hideSg();
