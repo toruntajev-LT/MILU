@@ -2,39 +2,38 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MILU Salon</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
 .box{max-width:500px;margin:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .brand{font-size:18px;font-weight:bold;display:flex;align-items:center;gap:6px}
 .dot-live{width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block}
 .dot-live.ok{background:#22c55e}
-button{padding:8px 12px;font-weight:bold;cursor:pointer;border-radius:6px;border:1px solid #2563eb;background:#fff;color:#2563eb;font-size:13px;touch-action:manipulation}
+button{padding:7px 11px;font-weight:bold;cursor:pointer;border-radius:6px;border:1px solid #2563eb;background:#fff;color:#2563eb;font-size:13px}
 button.act{background:#2563eb;color:#fff}
 .blue{background:#2563eb;color:#fff;width:100%;border:none;padding:12px;margin-top:10px;font-size:15px}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
-.tabs button{flex:1;background:#e2e8f0;border:none;color:#1e293b;padding:12px 4px;font-size:14px}
+.tabs button{flex:1;background:#e2e8f0;border:none;color:#1e293b;padding:10px 4px;font-size:14px}
 .tabs button.t-act{background:#2563eb;color:#fff}
-input,select{width:100%;padding:10px;margin:4px 0 8px 0;font-size:16px;border:1px solid #cbd5e1;border-radius:8px;display:block}
-.lbl{font-size:12px;font-weight:bold;color:#475569;display:block;margin-top:6px}
+input,select{width:100%;padding:10px;margin:4px 0 8px 0;font-size:15px;border:1px solid #cbd5e1;border-radius:8px}
+.lbl{font-size:12px;font-weight:bold;color:#475569;display:block;margin-top:4px}
 table{width:100%;border-collapse:collapse;text-align:center;margin:8px 0 12px 0;table-layout:fixed}
 th{font-size:11px;color:#64748b;padding:4px 0}
-td{border:1px solid #e2e8f0;padding:10px 2px;cursor:pointer;font-weight:bold;font-size:14px;border-radius:4px;touch-action:manipulation}
+td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold;font-size:14px;border-radius:4px}
 td:hover{background:#eff6ff}
 .sel{background:#2563eb!important;color:#fff!important}
 .has{border-bottom:3px solid #ef4444}
 .card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:12px}
 .item{border-bottom:1px solid #e2e8f0;padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .item:last-child{border-bottom:none}
-.del{background:#fee2e2;color:#dc2626;border:none;padding:6px 10px}
-.reb{background:#dcfce7;color:#166534;border:none;padding:6px 10px;font-size:12px}
+.del{background:#fee2e2;color:#dc2626;border:none;padding:5px 9px}
+.reb{background:#dcfce7;color:#166534;border:none;padding:5px 9px;font-size:12px}
 .sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:-4px 0 8px 0;overflow:hidden}
-.sug div{padding:10px;border-bottom:1px solid #dbeafe;cursor:pointer;font-size:14px}
+.sug div{padding:9px;border-bottom:1px solid #dbeafe;cursor:pointer;font-size:14px}
+.sug div:hover{background:#dbeafe}
 </style>
 </head>
 <body>
@@ -45,6 +44,7 @@ td:hover{background:#eff6ff}
 <span class="L0">Салон MILU</span>
 <span class="L1" style="display:none">Salonas MILU</span>
 <span class="L2" style="display:none">MILU Salon</span>
+<small style="color:#2563eb;font-size:11px">V9</small>
 </div>
 <div style="display:flex;gap:4px">
 <button type="button" id="lb1" onclick="setL(1)">LT</button>
@@ -87,7 +87,7 @@ td:hover{background:#eff6ff}
 </div>
 
 <div class="card" style="background:#fff">
-<b style="font-size:14px;display:block;margin-bottom:6px">
+<b style="font-size:14px">
 <span class="L0">+ Новая запись</span><span class="L1" style="display:none">+ Naujas vizitas</span><span class="L2" style="display:none">+ New booking</span>
 </b>
 
@@ -219,3 +219,5 @@ function cal(){
 var m=document.getElementById("sm").selectedIndex;
 document.getElementById("ch").innerText=Y+" - "+(M<9?"0":"")+(M+1);
 var g=document.getElementById("cg");g.innerHTML="";
+var wd=[["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],["Pr","An","Tr","Kt","Pn","St","Sk"],["Mo","Tu","We","Th","Fr","Sa","Su"]];
+var hr=g.insertRow();
