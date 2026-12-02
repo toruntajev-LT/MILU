@@ -1,156 +1,226 @@
 <!DOCTYPE html>
 <html>
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MILU Salon</title>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MILU Salon V8</title>
 <style>
-body{font-family:Arial;background:#f1f5f9;padding:15px}
-.box{max-width:480px;margin:auto;background:#fff;padding:15px;border-radius:10px}
-button{padding:7px 11px;font-weight:bold;cursor:pointer;border-radius:6px;border:1px solid #2563eb;background:#fff;color:#2563eb}
-button.l-act{background:#2563eb;color:#fff}
-.blue{background:#2563eb;color:#fff;width:100%;border:none;padding:10px;margin-top:8px}
-.tabs{display:flex;gap:5px;margin:10px 0}
-.tabs button{flex:1;background:#e2e8f0;border:none;color:#000}
-input,select{width:100%;padding:8px;margin:4px 0;box-sizing:border-box}
-table{width:100%;border-collapse:collapse;text-align:center;margin:10px 0}
-td{border:1px solid #ccc;padding:8px;cursor:pointer;font-weight:bold}
-.sel{background:#2563eb;color:#fff}
-.dot{border-bottom:4px solid red}
-.sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;margin-bottom:6px;overflow:hidden}
-.sug div{padding:8px;border-bottom:1px solid #dbeafe;cursor:pointer;font-size:14px}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
+.box{max-width:500px;margin:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.brand{font-size:18px;font-weight:bold;display:flex;align-items:center;gap:6px}
+.dot-live{width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block}
+.dot-live.ok{background:#22c55e}
+button{padding:7px 11px;font-weight:bold;cursor:pointer;border-radius:6px;border:1px solid #2563eb;background:#fff;color:#2563eb;font-size:13px}
+button.act{background:#2563eb;color:#fff}
+.blue{background:#2563eb;color:#fff;width:100%;border:none;padding:12px;margin-top:10px;font-size:15px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;background:#e2e8f0;border:none;color:#1e293b;padding:10px 4px;font-size:14px}
+.tabs button.t-act{background:#2563eb;color:#fff}
+input,select{width:100%;padding:10px;margin:4px 0 8px 0;font-size:15px;border:1px solid #cbd5e1;border-radius:8px}
+.lbl{font-size:12px;font-weight:bold;color:#475569;display:block;margin-top:4px}
+table{width:100%;border-collapse:collapse;text-align:center;margin:8px 0 12px 0;table-layout:fixed}
+th{font-size:11px;color:#64748b;padding:4px 0}
+td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold;font-size:14px;border-radius:4px}
+td:hover{background:#eff6ff}
+.sel{background:#2563eb!important;color:#fff!important}
+.has{border-bottom:3px solid #ef4444}
+.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:12px}
+.item{border-bottom:1px solid #e2e8f0;padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item:last-child{border-bottom:none}
+.del{background:#fee2e2;color:#dc2626;border:none;padding:5px 9px}
+.reb{background:#dcfce7;color:#166534;border:none;padding:5px 9px;font-size:12px}
+.sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:-4px 0 8px 0;overflow:hidden}
+.sug div{padding:9px;border-bottom:1px solid #dbeafe;cursor:pointer;font-size:14px}
 .sug div:hover{background:#dbeafe}
-.lbl{font-size:12px;font-weight:bold;color:#475569;display:block;margin-top:6px}
+.row2{display:flex;gap:8px}
+.row2>div{flex:1}
 </style>
 </head>
 <body>
-
 <div class="box">
-<div style="display:flex;justify-content:space-between;align-items:center">
-<b>
-    <span class="L0">Салон красоты</span>
-    <span class="L1" style="display:none">Grožio salonas</span>
-    <span class="L2" style="display:none">Beauty Salon</span>
-</b>
+<div class="top">
+<div class="brand">
+<span id="live" class="dot-live"></span>
+<span class="L0">Салон MILU</span>
+<span class="L1" style="display:none">Salonas MILU</span>
+<span class="L2" style="display:none">MILU Salon</span>
+<small style="color:#2563eb;font-size:11px">V8</small>
+</div>
 <div style="display:flex;gap:4px">
-    <button type="button" id="lb1" onclick="setL(1)">LT</button>
-    <button type="button" id="lb0" class="l-act" onclick="setL(0)">RU</button>
-    <button type="button" id="lb2" onclick="setL(2)">EN</button>
-    <button type="button" id="authBtn" onclick="togAuth()">LOCK</button>
+<button type="button" id="lb1" onclick="setL(1)">LT</button>
+<button type="button" id="lb0" class="act" onclick="setL(0)">RU</button>
+<button type="button" id="lb2" onclick="setL(2)">EN</button>
 </div>
 </div>
 
-<div id="loginBox" style="display:none;background:#f8fafc;padding:12px;border-radius:8px;margin-top:10px;border:1px solid #cbd5e1">
-    <input type="email" id="uMail" placeholder="Email">
-    <input type="password" id="uPass" placeholder="Password">
-    <button type="button" class="blue" onclick="doLogin()">OK</button>
-    <div id="lErr" style="color:red;font-size:13px;margin-top:6px;display:none">Error</div>
-</div>
-
-<div class="tabs" id="mTabs">
-<button type="button" onclick="pg(1)" id="b1">
-    <span class="L0">Календарь</span><span class="L1" style="display:none">Kalendorius</span><span class="L2" style="display:none">Calendar</span>
+<div class="tabs">
+<button type="button" class="t-act" onclick="pg(1)" id="b1">
+<span class="L0">Календарь</span><span class="L1" style="display:none">Kalendorius</span><span class="L2" style="display:none">Calendar</span>
 </button>
 <button type="button" onclick="pg(2)" id="b2">
-    <span class="L0">Клиенты</span><span class="L1" style="display:none">Klientai</span><span class="L2" style="display:none">Clients</span>
+<span class="L0">Клиенты</span><span class="L1" style="display:none">Klientai</span><span class="L2" style="display:none">Clients</span>
 </button>
 <button type="button" onclick="pg(3)" id="b3">
-    <span class="L0">Мастера</span><span class="L1" style="display:none">Meistrai</span><span class="L2" style="display:none">Masters</span>
+<span class="L0">Мастера</span><span class="L1" style="display:none">Meistrai</span><span class="L2" style="display:none">Masters</span>
 </button>
 </div>
 
 <div id="p1">
-<span class="lbl">
-    <span class="L0">Мастер:</span><span class="L1" style="display:none">Meistras:</span><span class="L2" style="display:none">Specialist:</span>
-</span>
-<select id="sm" onchange="cal();show()"><option>Grazina</option><option>Oksana</option><option>Liuda</option><option>Milana</option></select>
+<span class="lbl"><span class="L0">Мастер:</span><span class="L1" style="display:none">Meistras:</span><span class="L2" style="display:none">Specialist:</span></span>
+<select id="sm" onchange="cal();show()">
+<option>Grazina</option>
+<option>Oksana</option>
+<option>Liuda</option>
+<option>Milana</option>
+</select>
 
-<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
-    <button type="button" onclick="cm(-1)">&lt;</button>
-    <b id="ch"></b>
-    <button type="button" onclick="cm(1)">&gt;</button>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+<button type="button" onclick="cm(-1)">&lt;</button>
+<b id="ch" style="font-size:16px"></b>
+<button type="button" onclick="cm(1)">&gt;</button>
 </div>
 <table id="cg"></table>
 
-<b id="dh" style="color:#2563eb"></b>
-<div id="rc" style="margin:8px 0"></div>
+<div class="card">
+<b id="dh" style="color:#2563eb;display:block;margin-bottom:6px"></b>
+<div id="rc"></div>
+</div>
 
-<span class="lbl">
-    <span class="L0">Время:</span><span class="L1" style="display:none">Laikas:</span><span class="L2" style="display:none">Time:</span>
-</span>
+<div class="card" style="background:#fff">
+<b style="font-size:14px">
+<span class="L0">+ Новая запись</span><span class="L1" style="display:none">+ Naujas vizitas</span><span class="L2" style="display:none">+ New booking</span>
+</b>
+<div class="row2">
+<div>
+<span class="lbl"><span class="L0">Время:</span><span class="L1" style="display:none">Laikas:</span><span class="L2" style="display:none">Time:</span></span>
 <input type="time" id="it" value="10:00">
+</div>
+<div>
+<span class="lbl"><span class="L0">Телефон:</span><span class="L1" style="display:none">Telefonas:</span><span class="L2" style="display:none">Phone:</span></span>
+<input id="ip" onkeyup="hint(2)" placeholder="+370...">
+</div>
+</div>
+<div id="sg2" class="sug" style="display:none"></div>
 
-<span class="lbl">
-    <span class="L0">Имя клиента:</span><span class="L1" style="display:none">Kliento vardas:</span><span class="L2" style="display:none">Client name:</span>
-</span>
+<span class="lbl"><span class="L0">Имя клиента:</span><span class="L1" style="display:none">Kliento vardas:</span><span class="L2" style="display:none">Client name:</span></span>
 <input id="in" onkeyup="hint(1)">
 <div id="sg1" class="sug" style="display:none"></div>
 
-<span class="lbl">
-    <span class="L0">Телефон:</span><span class="L1" style="display:none">Telefonas:</span><span class="L2" style="display:none">Phone:</span>
-</span>
-<input id="ip" onkeyup="hint(2)" placeholder="+370...">
-<div id="sg2" class="sug" style="display:none"></div>
-
-<span class="lbl">
-    <span class="L0">Услуга / Заметка:</span><span class="L1" style="display:none">Paslauga / Pastaba:</span><span class="L2" style="display:none">Service / Note:</span>
-</span>
+<span class="lbl"><span class="L0">Услуга / Заметка:</span><span class="L1" style="display:none">Paslauga / Pastaba:</span><span class="L2" style="display:none">Service / Note:</span></span>
 <input id="io" onkeyup="hint(3)">
 <div id="sg3" class="sug" style="display:none"></div>
 
 <button type="button" class="blue" onclick="add()">
-    <span class="L0">+ Записать</span><span class="L1" style="display:none">+ Išsaugoti</span><span class="L2" style="display:none">+ Book</span>
+<span class="L0">Записать клиента</span><span class="L1" style="display:none">Išsaugoti vizitą</span><span class="L2" style="display:none">Book client</span>
 </button>
+</div>
 </div>
 
 <div id="p2" style="display:none">
-<span class="lbl">
-    <span class="L0">Поиск клиента (имя или телефон):</span><span class="L1" style="display:none">Kliento paieška (vardas arba telefonas):</span><span class="L2" style="display:none">Search client (name or phone):</span>
-</span>
+<span class="lbl"><span class="L0">Поиск по имени или телефону:</span><span class="L1" style="display:none">Paieška pagal vardą arba telefoną:</span><span class="L2" style="display:none">Search by name or phone:</span></span>
 <input id="sq" onkeyup="cl()">
-<div id="cb"></div>
+<div id="cb" class="card"></div>
 </div>
 
 <div id="p3" style="display:none">
-<span class="lbl">
-    <span class="L0">Редактировать имена мастеров:</span><span class="L1" style="display:none">Redaguoti meistrų vardus:</span><span class="L2" style="display:none">Edit specialist names:</span>
-</span>
-<input id="m0" value="Grazina"><input id="m1" value="Oksana"><input id="m2" value="Liuda"><input id="m3" value="Milana">
+<div class="card" style="background:#fff">
+<span class="lbl"><span class="L0">Имена мастеров:</span><span class="L1" style="display:none">Meistrų vardai:</span><span class="L2" style="display:none">Specialist names:</span></span>
+<input id="m0" value="Grazina">
+<input id="m1" value="Oksana">
+<input id="m2" value="Liuda">
+<input id="m3" value="Milana">
 <button type="button" class="blue" onclick="um()">
-    <span class="L0">Сохранить</span><span class="L1" style="display:none">Išsaugoti</span><span class="L2" style="display:none">Save</span>
+<span class="L0">Сохранить</span><span class="L1" style="display:none">Išsaugoti</span><span class="L2" style="display:none">Save</span>
 </button>
+</div>
 </div>
 </div>
 
 <script>
-var API="AIzaSyDfM6LDwZNnayJn3xlxjeqDX3uQtR2wPyw";
-var PID="milu-a6d2f";
+var API="AIzaSyDfM6LDwZNnayJn3xlxjeqDX3uQtR2wPyw",PID="milu-a6d2f";
 var DB="https://googleapis.com"+PID+"/databases/(default)/documents";
-var isMaster=false,tok="",L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
+var L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
 
-function setL(idx){
-L=idx;
-for(var k=0;kb.t?1:-1});
-        cal();show();if(isMaster)cl();
-    }).catch(function(){});
+function setL(x){
+L=x;
+for(var k=0;k<3;k++){
+document.getElementById("lb"+k).className=(k==L)?"act":"";
+var e=document.getElementsByClassName("L"+k);
+for(var i=0;i<e.length;i++)e[i].style.display=(k==L)?"inline":"none";
+}
+cal();show();cl();
+}
 
-    fetch(DB+"/settings/masters?key="+API).then(function(r){return r.json()}).then(function(doc){
-        if(doc.fields&&doc.fields.list&&doc.fields.list.arrayValue&&doc.fields.list.arrayValue.values){
-            var vals=doc.fields.list.arrayValue.values,s=document.getElementById("sm");
-            for(var i=0;i<4;i++){
-                if(vals[i]&&vals[i].stringValue){
-                    document.getElementById("m"+i).value=vals[i].stringValue;
-                    s.options[i].text=vals[i].stringValue;
-                }
-            }
-            show();
-        }
-    }).catch(function(){});
+function pg(x){
+for(var i=1;i<=3;i++){
+document.getElementById("p"+i).style.display=(i==x)?"block":"none";
+document.getElementById("b"+i).className=(i==x)?"t-act":"";
+}
+if(x==2)cl();
+}
+
+function sync(){
+fetch(DB+"/bookings?key="+API).then(function(r){return r.json()}).then(function(d){
+document.getElementById("live").className="dot-live ok";
+if(!d.documents){R=[];C=[];S=[];cal();show();cl();return;}
+R=[];C=[];S=[];
+for(var i=0;i<d.documents.length;i++){
+var doc=d.documents[i],f=doc.fields;if(!f)continue;
+var x={
+id:doc.name.split("/").pop(),
+y:parseInt(f.y.integerValue||0),
+m:parseInt(f.m.integerValue||0),
+d:parseInt(f.d.integerValue||0),
+s:parseInt(f.s.integerValue||0),
+t:f.t.stringValue||"",
+n:f.n.stringValue||"",
+p:f.p.stringValue||"",
+o:f.o.stringValue||""
+};
+R.push(x);
+var mn=document.getElementById("m"+x.s)?document.getElementById("m"+x.s).value:"",ex=0;
+for(var j=0;j<C.length;j++){
+if(C[j].n.toLowerCase()==x.n.toLowerCase()&&C[j].p==x.p){
+C[j].cnt++;C[j].o=x.o||C[j].o;C[j].dt=x.d+"."+(x.m+1)+"."+x.y;C[j].m=mn;ex=1;
+}
+}
+if(!ex)C.push({n:x.n,p:x.p,o:x.o,dt:x.d+"."+(x.m+1)+"."+x.y,m:mn,cnt:1});
+if(x.o&&S.indexOf(x.o)==-1)S.push(x.o);
+}
+R.sort(function(a,b){return a.t>b.t?1:-1});
+cal();show();cl();
+}).catch(function(){document.getElementById("live").className="dot-live";});
+
+fetch(DB+"/settings/masters?key="+API).then(function(r){return r.json()}).then(function(doc){
+if(doc.fields&&doc.fields.list&&doc.fields.list.arrayValue&&doc.fields.list.arrayValue.values){
+var v=doc.fields.list.arrayValue.values,s=document.getElementById("sm");
+for(var i=0;i<4;i++)if(v[i]&&v[i].stringValue){
+document.getElementById("m"+i).value=v[i].stringValue;
+s.options[i].text=v[i].stringValue;
+}
+show();
+}
+}).catch(function(){});
 }
 
 function um(){
-    var s=document.getElementById("sm"),vals=[];
-    for(var i=0;i<4;i++){
-        var v=document.getElementById("m"+i).value;
-        s.options[i].text=v;
-        vals.push({stringValue:v});
-    }
-    if(isMaster){
-        var h={"Content-Type":"application/json"};
+var s=document.getElementById("sm"),v=[];
+for(var i=0;i<4;i++){var val=document.getElementById("m"+i).value;s.options[i].text=val;v.push({stringValue:val});}
+fetch(DB+"/settings/masters?key="+API,{
+method:"PATCH",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({fields:{list:{arrayValue:{values:v}}}})
+}).then(function(){sync()});
+pg(1);show();
+}
+
+function cm(v){M+=v;if(M<0){M=11;Y--}if(M>11){M=0;Y++}D=1;cal();show();}
+function pk(d){D=d;cal();show();}
+
+function cal(){
+var m=document.getElementById("sm").selectedIndex;
+document.getElementById("ch").innerText=Y+" - "+(M<9?"0":"")+(M+1);
+var g=document.getElementById("cg");g.innerHTML="";
+var wd=[["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],["Pr","An","Tr","Kt","Pn","St","Sk"],["Mo","Tu","We","Th","Fr","Sa","Su"]];
+var hr=g.insertRow();
