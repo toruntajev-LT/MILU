@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MILU Salon v19</title>
+<title>MILU Salon v21</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
@@ -29,13 +29,13 @@ td{border:1px solid #e2e8f0;padding:9px 2px;cursor:pointer;font-weight:bold}
 .reb{background:#16a34a;color:#fff;border:none;padding:8px 14px;font-size:15px;border-radius:6px;min-width:42px}
 .sug{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:-4px 0 8px 0}
 .sug div{padding:9px;border-bottom:1px solid #dbeafe;cursor:pointer}
-#err{font-size:13px;font-weight:bold;margin-bottom:8px;padding:8px;border-radius:6px;display:none}
+#err{font-size:13px;font-weight:bold;margin-bottom:8px;padding:8px;border-radius:6px;display:none;word-break:break-word}
 </style>
 </head>
 <body>
 <div class="box">
 <div class="top">
-<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v19</small></b>
+<b><span id="live" class="dot"></span><span class="L0">Салон MILU</span><span class="L1" style="display:none">Salonas MILU</span><span class="L2" style="display:none">MILU Salon</span> <small style="color:#64748b">v21</small></b>
 <div>
 <button type="button" id="lb1" onclick="setL(1)">LT</button>
 <button type="button" id="lb0" class="act" onclick="setL(0)">RU</button>
@@ -133,10 +133,14 @@ function sync(){
   if(busy)return;
   var ts=new Date().getTime();
   fetch(DB+"/bookings?pageSize=300&key="+API+"&_="+ts).then(function(r){
-    return r.json().then(function(d){return {ok:r.ok,data:d};});
+    return r.json().then(function(d){return {ok:r.ok,st:r.status,data:d};});
   }).then(function(res){
     if(busy)return;
-    if(!res.ok){document.getElementById("live").className="dot";return;}
+    if(!res.ok){
+      document.getElementById("live").className="dot";
+      msg("База ("+res.st+"): "+(res.data.error?res.data.error.message:"ошибка доступа"),0);
+      return;
+    }
     document.getElementById("live").className="dot ok";
     var d=res.data;
     R=[];
@@ -157,7 +161,10 @@ function sync(){
       }
     }
     rebuild();
-  }).catch(function(){document.getElementById("live").className="dot";});
+  }).catch(function(e){
+    document.getElementById("live").className="dot";
+    msg("Сбой сети: "+e.message,0);
+  });
 
   fetch(DB+"/settings/masters?key="+API+"&_="+ts).then(function(r){return r.json()}).then(function(doc){
     if(doc.fields&&doc.fields.list&&doc.fields.list.arrayValue&&doc.fields.list.arrayValue.values){
@@ -228,13 +235,13 @@ function add(){
   fetch(DB+"/bookings?key="+API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
     return r.json().then(function(d){
       busy=0;
-      if(!r.ok){msg("Ошибка: "+(d.error?d.error.message:"нет доступа"),0);return;}
+      if(!r.ok){msg("Ошибка ("+r.status+"): "+(d.error?d.error.message:"нет прав"),0);return;}
       if(d.name)item.id=d.name.split("/").pop();
       msg("Записано!",1);
       setTimeout(function(){msg("",1);},1500);
       sync();
     });
-  }).catch(function(){busy=0;msg("Нет связи",0);});
+  }).catch(function(e){busy=0;msg("Ошибка сети: "+e.message,0);});
   document.getElementById("in").value="";document.getElementById("ip").value="";document.getElementById("io").value="";hideSg();
 }
 
@@ -245,10 +252,14 @@ function delItem(idx){
   var id=item.id;
   R.splice(idx,1);
   rebuild();
-  msg("Удалено!",1);
-  setTimeout(function(){msg("",1);},1200);
   if(id&&id.indexOf("tmp_")!=0){
-    fetch(DB+"/bookings/"+id+"?key="+API,{method:"DELETE"}).then(function(){busy=0;sync();}).catch(function(){busy=0;});
+    fetch(DB+"/bookings/"+id+"?key="+API,{method:"DELETE"}).then(function(r){
+      busy=0;
+      if(!r.ok){msg("Не удалилось ("+r.status+")",0);return;}
+      msg("Удалено!",1);
+      setTimeout(function(){msg("",1);},1200);
+      sync();
+    }).catch(function(e){busy=0;msg("Ошибка удаления: "+e.message,0);});
   }else{
     busy=0;
   }
