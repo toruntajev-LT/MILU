@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MILU Salon V8</title>
+<title>MILU Salon V9</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:12px}
@@ -46,7 +46,7 @@ td:hover{background:#eff6ff}
 <span class="L0">Салон MILU</span>
 <span class="L1" style="display:none">Salonas MILU</span>
 <span class="L2" style="display:none">MILU Salon</span>
-<small style="color:#2563eb;font-size:11px">V8</small>
+<small style="color:#2563eb;font-size:11px">V9</small>
 </div>
 <div style="display:flex;gap:4px">
 <button type="button" id="lb1" onclick="setL(1)">LT</button>
@@ -139,7 +139,7 @@ td:hover{background:#eff6ff}
 </div>
 
 <script>
-var API="AIzaSyDfM6LDwZNnayJn3xlxjeqDX3uQtR2wPyw",PID="milu-a6d2f";
+var API="AIzaSyAa3z7bptdgF_sdlpTzB7583Fxj_d0LYKM",PID="milu-salon";
 var DB="https://googleapis.com"+PID+"/databases/(default)/documents";
 var L=0,R=[],C=[],S=[],n=new Date(),Y=n.getFullYear(),M=n.getMonth(),D=n.getDate();
 
@@ -163,6 +163,7 @@ if(x==2)cl();
 
 function sync(){
 fetch(DB+"/bookings?key="+API).then(function(r){return r.json()}).then(function(d){
+if(d.error){document.getElementById("live").className="dot-live";return;}
 document.getElementById("live").className="dot-live ok";
 if(!d.documents){R=[];C=[];S=[];cal();show();cl();return;}
 R=[];C=[];S=[];
